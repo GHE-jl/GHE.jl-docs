@@ -12,7 +12,7 @@ Design (GLD), EED, GshpCalc, GHE Analysis, TRT Analysis, sit outside that scope 
 
 | Tool | Language | License | Scope |
 |---|---|---|---|
-| **GHE.jl ecosystem** | Julia | AGPL-3.0 | Modular: resistance, *g*-functions, simulation, sizing, thermal response test interpretation as separate packages |
+| **GHE.jl ecosystem** | Julia | AGPL-3.0 | Modular: resistance, *g*-functions, short-term borehole models, simulation, sizing, thermal response test interpretation as separate packages |
 | [pygfunction](https://github.com/MassimoCimmino/pygfunction) | Python | BSD-3-Clause | Monolithic: *g*-functions, borehole resistance (multipole), load aggregation, fluid temperatures |
 | [GHEtool](https://github.com/wouterpeere/GHEtool) | Python | BSD-3-Clause (Community edition) | Borefield sizing and ground-temperature evolution, built on pygfunction |
 | [GHEDesigner](https://github.com/BETSRG/GHEDesigner) | Python | BSD-3-Clause | Automated borefield sizing and layout optimization, built on pygfunction |
@@ -98,16 +98,18 @@ by every other project. What it does differently where it *is* a fit:
 - **Modular definition of the core components of a GHE.** Every other *g*-function-based tool in the
   table above (except GSHPsDesigner and BoreholeNetworksSimulator.jl) is a single package that grew a
   sizing/design layer on top of a computation layer. GHE.jl splits resistance
-  (`BoreholeResistance.jl`), ground response (`GroundResponse.jl`), simulation
-  (`GroundHeatExchanger.jl`), sizing (`GroundHeatExchangerSizing.jl`) and thermal response test
-  interpretation (`ThermalResponseTest.jl`) into packages that each have their own versioning, tests,
-  and docs, and compose through a small, stable public API. Concretely, `GroundResponse.jl` exposes
-  `AbstractGroundModel` as an extension point: a new ground model becomes usable everywhere
-  `ground_response` is, including inside `GroundHeatExchanger.jl`'s simulation, without touching
-  either package. See [Extensibility](@ref) (in [Ecosystem](ecosystem.md)) for details. That's a
-  lower bar for a contributor to add one new model or layer without having to understand or vendor
-  the whole stack, and it means you can depend on, say, just `BoreholeResistance.jl` for a resistance
-  calculation without pulling in a sizing or TRT layer you don't need.
+  (`BoreholeResistance.jl`), ground response (`GroundResponse.jl`), short-term borehole response
+  (`GroundHeatExchangerANN.jl`, `GroundHeatExchangerTRCM.jl`), superposition and
+  simulation (`GroundHeatExchanger.jl`), sizing (`GroundHeatExchangerSizing.jl`) and thermal
+  response test interpretation (`ThermalResponseTest.jl`) into packages that each have their own
+  versioning, tests, and docs, and compose through a small, stable public API. Concretely,
+  `GroundResponse.jl` exposes `AbstractGroundModel` as an extension point: a new ground model
+  becomes usable by `GroundHeatExchanger.jl`'s spatial superposition (`gfunction`) and
+  simulation without touching either package. See [Extensibility](@ref) (in
+  [Ecosystem](ecosystem.md)) for details. That's a lower bar for a contributor to add one new model
+  or layer without having to understand or vendor the whole stack, and it means you can depend on,
+  say, just `BoreholeResistance.jl` for a resistance calculation without pulling in a sizing or TRT
+  layer you don't need.
 
 - **Every model checked against a published number or referenced article, not just internal
   consistency.** The test suites assert against tables and figures from the papers each model
@@ -115,7 +117,7 @@ by every other project. What it does differently where it *is* a fit:
   `References` page (e.g. [BoreholeResistance.jl](boreholeresistance/references.md),
   [GroundResponse.jl](groundresponse/references.md)) lists exactly which paper backs which function,
   so a claim in the docs is traceable to a specific number in a specific source rather than taken on
-  faith. That standard applies uniformly across all five packages, not just the ones with the most
+  faith. That standard applies uniformly across all the packages, not just the ones with the most
   users.
 
 - **Compiled performance without leaving the high-level language.** Julia's JIT-compiled numerics

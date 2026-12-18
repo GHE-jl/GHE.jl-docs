@@ -6,7 +6,7 @@ function used here is documented in the API reference.
 
 ## 1. Loading and decomposing a TRT
 
-A TRT log is a CSV with four columns: time (in seconds or as a DateTime format), heating power (in watts), inlet and outlet fluid temperature (in degree Celcius).
+A TRT log is a CSV with four columns: time (in seconds or as a DateTime format), heating power (in watts), inlet and outlet fluid temperature (in degrees Celsius).
 `load_trt_data` reads it, computes the mean fluid temperature, and (by default)
 interpolates non-uniform time steps and trims any recirculation phase logged before heating:
 
@@ -96,19 +96,34 @@ methods.
 
 ## 6. Model inversion
 
-#TODO: rewrite so that fit_ground_response is in first, and the wrapper afterwards. Similarly to the README.md
-
 Model inversion fits a full ground-response model to the **entire** measured signal (heating and
 recovery together) by bounded least squares, instead of restricting itself to one phase and one
-closed-form regime. `fit_ils` is the simplest case (the infinite line source, same model
-as the FOA methods) but fit over the whole test:
+closed-form regime. `fit_ground_model` is the generic core: it fits any
+`AbstractGroundModel` (from GroundResponse.jl, re-exported by GroundHeatExchanger.jl) plus `Rbₑ` to
+the measured mean fluid temperature, by superimposing the measured load with the model's g-function
+through `gfunction` (Eq. 1 of Pasquier 2018). Driving the fit through `gfunction` (rather
+than calling a low-level g-function directly) means a borefield (`xy` with more than one
+row), a custom `AbstractGroundModel`, or `gfunction`'s `bc`/`interp` options are all
+reachable through the same keyword arguments, with no new fitting code required:
+
+```julia
+using GroundHeatExchanger: ILSModel
+
+res = fit_ground_model(dataset.data.elapsed_time, dataset.data.T_mean, dataset.data.power ./ H,
+    rb, trt.T_mean[1], p -> ILSModel(p[1], Cs), [2.5], [0.2], [7.0])
+```
+
+`fit_ils`, `fit_ics`, `fit_fls`, `fit_mils` and `fit_mfls`
+are thin wrappers around `fit_ground_model`, each building the right model from the unknowns
+being fit. `fit_ils` is the simplest case (the infinite line source, same model as the FOA
+methods) but fit over the whole test:
 
 ```julia
 res = fit_ils(dataset, H, rb, trt.T_mean[1], Cs)
 res.k, res.Rbₑ    # fitted conductivity and effective borehole resistance
 ```
 
-Four more wrappers cover the other `GroundResponse.jl` models `fit_ics` (infinite
+Four more wrappers cover the other `GroundResponse.jl` models: `fit_ics` (infinite
 cylindrical source), `fit_fls` (finite line source, needs `H` and buried depth `D`), and the
 moving (groundwater-advection) variants `fit_mils` / `fit_mfls`, which additionally
 estimate the Darcy velocity `vD`:
@@ -119,17 +134,6 @@ D, Cf = 4.0, 4.2e6                         # buried depth [m], groundwater heat 
 res_fls  = fit_fls(dataset, H, rb, D, trt.T_mean[1], Cs)
 res_mfls = fit_mfls(dataset, H, rb, D, trt.T_mean[1], Cs, Cf)
 res_mfls.k, res_mfls.Rbₑ, res_mfls.vD
-```
-
-All five are thin wrappers around `fit_ground_response`, the generic core that drives any
-`AbstractGroundModel` — including a custom one, or a borefield (`xy` with more than one row) — so
-reaching for the generic function directly unlocks options the wrappers don't expose as keywords:
-
-```julia
-using GroundHeatExchanger: ILSModel
-
-res = fit_ground_response(dataset.data.elapsed_time, dataset.data.T_mean, dataset.data.power ./ H,
-    rb, trt.T_mean[1], p -> ILSModel(p[1], Cs), [2.5], [0.2], [7.0])
 ```
 
 See Model inversion for the superposition equation, the optimizer/AD defaults, and why a

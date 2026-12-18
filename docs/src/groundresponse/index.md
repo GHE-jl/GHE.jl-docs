@@ -1,5 +1,7 @@
 # GroundResponse.jl
 
+These docs follow the latest release on main.
+
 *Analytical ground thermal response functions (g-functions) for boreholes and borehole fields, in pure Julia.*
 
 `GroundResponse.jl` evaluates the **ground thermal response**, or *g*-function, that links a heat
@@ -8,7 +10,7 @@ load injected into the ground to the resulting temperature rise at the borehole 
 *outside* the borehole, where [`BoreholeResistance.jl`](https://github.com/GHE-jl/BoreholeResistance.jl) stops.
 
 The package implements five analytical models, each available both as a **raw function** and as an
-`AbstractGroundModel` **type** for the high-level interface:
+`AbstractGroundModel` **type** for `gmatrix`:
 
 | Model | Function | Type | Captures |
 |---|---|---|---|
@@ -18,18 +20,15 @@ The package implements five analytical models, each available both as a **raw fu
 | Moving infinite line source | `mils` | `MILSModel` | groundwater advection |
 | Moving finite line source | `mfls` | `MFLSModel` | groundwater advection + finite depth |
 
-On top of the single-borehole models, **spatial superposition** assembles the response of an
-arbitrary **borehole field** under three boundary conditions — `bc_I` (same flux on every
-borehole), `bc_II` (equal mean wall temperature) and `bc_III` (uniform wall
-temperature with segments) — the last two solved directly by time marching. A family of
+On top of the single-borehole models, `gmatrix` assembles the pairwise response array of an
+arbitrary **borehole field**, per borehole or per borehole segment. The spatial superposition of
+that array into the field g-function under the boundary conditions BC-I to BC-IV is done by
+[`GroundHeatExchanger.jl`](https://github.com/GHE-jl/GroundHeatExchanger.jl). A family of
 `borefield` helpers generates common field layouts, rotated if needed.
 
 The package depends only on
 [`SpecialFunctions.jl`](https://github.com/JuliaMath/SpecialFunctions.jl),
-[`QuadGK.jl`](https://github.com/JuliaMath/QuadGK.jl),
-[`PCHIPInterpolation.jl`](https://github.com/gerlero/PCHIPInterpolation.jl),
-[`DSP.jl`](https://github.com/JuliaDSP/DSP.jl) (for the legacy successive-flux solver) and the
-`LinearAlgebra` standard library.
+[`QuadGK.jl`](https://github.com/JuliaMath/QuadGK.jl) and the `LinearAlgebra` standard library.
 
 ## What a g-function is
 
@@ -71,21 +70,21 @@ t      = 3600.0 .* exp10.(range(0, log10(8760*25), length = 200))   # 1 h → 25
 
 # Single borehole — finite line source
 m = FLSModel(150.0, 4.0, ks, Cs)            # H = 150 m, D = 4 m
-g = ground_response(t, rb, [0.0 0.0], m)    # g-function [°C·m/W]
+g = gmatrix(t, rb, [0.0 0.0], m)            # g-function [°C·m/W]
 
-# Borefield — spatial superposition applied automatically
+# Borefield — pairwise response array
 xy = borefield(:rectangle, 3, 3, 5.0)       # 3×3 grid, 5 m spacing
-gf = ground_response(t, rb, xy, m)
+G = gmatrix(t, rb, xy, m)                   # nt × 9 × 9
 ```
 
 ## Manual outline
 
 - **Tutorial** — a worked single-borehole and borefield example, step by step.
 - **Modeling theory** — the physics behind each model, with governing equations and references:
-  - Overview — what a g-function is, the dispatch conventions and the high-level interface.
+  - Overview — what a g-function is, the dispatch conventions and the borefield response
+    arrays.
   - Line-source models — ILS, ICS and FLS for purely conductive ground.
   - Moving-source models — MILS and MFLS for ground with groundwater advection.
-  - Spatial superposition — building a borefield response from single-borehole responses.
 - **Borefields** — the layout generators and the pairwise-radius helper.
 - **API reference** — the complete docstring reference for every exported symbol.
 - **References** — the bibliography underpinning each model.
@@ -116,13 +115,8 @@ gf = ground_response(t, rb, xy, m)
 
 ## Ecosystem
 
-`GroundResponse.jl` is the transient-ground layer of a three-package geothermal stack:
-
-| Package | Role |
-|---|---|
-| **BoreholeResistance.jl** | Water properties + borehole thermal resistances (inside the borehole). |
-| **GroundResponse.jl** | Ground *g*-function models and spatial superposition (this package). |
-| **GroundHeatExchanger.jl** | Simulation orchestration; depends on and re-exports both. |
-
-Calling `using GroundHeatExchanger` re-exports every model and borefield function documented
-here, and adds temporal superposition and fluid-temperature routines on top.
+`GroundResponse.jl` is the *outside-the-borehole* layer of the GHE.jl ecosystem.
+`GroundHeatExchanger.jl` re-exports every model and borefield function documented here and adds
+the spatial and temporal superposition and fluid-temperature routines on top, and the sizing,
+thermal response test and heat pump design packages build on it. See the
+[GHE.jl documentation hub](https://GHE-jl.github.io/GHE.jl-docs/) for the full package map.

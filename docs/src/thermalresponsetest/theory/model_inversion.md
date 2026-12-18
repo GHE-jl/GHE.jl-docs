@@ -5,7 +5,7 @@ Where the first-order approximation linearizes the ILS ground model, model inver
 
 ## The generic core
 
-`fit_ground_response` is the shared engine behind every `fit_*` wrapper on this page. Given
+`fit_ground_model` is the shared engine behind every `fit_*` wrapper on this page. Given
 a `model` function mapping the ground-model unknowns `p` to an `AbstractGroundModel`, it
 minimizes the sum of squared residuals between the measured mean fluid temperature and the
 superposition forward model from Overview:
@@ -19,10 +19,10 @@ for the ILS, `[k, vD]` for the moving models) come from `model`. Guessed paramet
 values `p0`, and bounds `lb` and `ub` **without** `Rbₑ`, whose own initial guess (0.1 m·K/W) and
 bounds (`[0.0, 0.5]`) are fixed internally.
 
-The ground g-function `gₚ` is evaluated with `GroundResponse.jl`'s `ground_response`, and the
-convolution `q ∗ gₚ` with `GroundHeatExchanger.jl`'s `fluid_temperature`. So, a borefield (`xy` with more than one row), a
-custom `AbstractGroundModel`, or any of `ground_response`'s `bc`/`solver`/`interp` options are all
-reachable through `fit_ground_response`'s keywords without new fitting code.
+The ground g-function `gₚ` is evaluated with `GroundHeatExchanger.jl`'s `gfunction`, and the
+convolution `q ∗ gₚ` with its `fluid_temperature`. So, a borefield (`xy` with more than one row), a
+custom `AbstractGroundModel`, or any of `gfunction`'s `bc`/`interp` options are all reachable
+through `fit_ground_model`'s keywords without new fitting code.
 
 ## Optimizer and AD backend
 
@@ -40,17 +40,17 @@ enough to absorb Julia's JIT compilation of the optimizer/AD/g-function call gra
 of a session. `abstol`/`reltol` (default `nothing`, the optimizer's own default) are the actual
 tolerances to tune if a fit needs to trade accuracy for speed.
 
->**Note** A `maxtime`-triggered `Failure` is expected, not a bad sign"
+>**Note** A `maxtime`-triggered `Failure` is expected, not a bad sign.
 >`Fminbox`'s outer barrier-method loop essentially never reports `Success` for this problem once
 >the finite-difference gradient becomes noise-dominated near the optimum (even though the
->estimate itself has already stabilized, typically in well under a second. `sol.retcode ==
+>estimate itself has already stabilized, typically in well under a second). `sol.retcode ==
 >Failure` from hitting `maxtime` does not by itself indicate the fit is wrong. Check the fitted
 >curve against the data instead. Raise `maxtime` only for a harder problem (e.g. a multi-borehole
 >field) where the estimate genuinely hasn't stabilized yet.
 
 ## The five model wrappers
 
-Each wrapper below is a thin, few-line adapter around `fit_ground_response`: it builds the
+Each wrapper below is a thin, few-line adapter around `fit_ground_model`: it builds the
 right `AbstractGroundModel` from `p` and supplies that model's own required geometry.
 
 | Function | Ground model | Unknowns | Extra geometry needed |
@@ -61,7 +61,8 @@ right `AbstractGroundModel` from `p` and supplies that model's own required geom
 | `fit_mils` | Moving infinite line source | `k`, `Rbₑ`, `vD` | `Cf` (groundwater heat capacity) |
 | `fit_mfls` | Moving finite line source | `k`, `Rbₑ`, `vD` | `H`, `D`, `Cf` |
 
-The moving variants add the groundwater Darcy velocity `vD` as a second unknown. Since the search
+The moving variants add the groundwater Darcy velocity `vD` as a second unknown, which must be
+strictly positive (`vD > 0`). Since the search
 space grows and the two-parameter interaction is less well-conditioned, expect these fits to need
 more of the `maxtime` budget than the single-unknown models.
 
@@ -72,7 +73,7 @@ separate.
 ## Functions on this page
 
 ```@docs
-fit_ground_response
+fit_ground_model
 fit_ils
 fit_ics
 fit_fls

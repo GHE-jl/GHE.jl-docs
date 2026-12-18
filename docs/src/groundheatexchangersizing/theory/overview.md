@@ -16,8 +16,8 @@ package provides two choices of that response, both backed by
 
 1. the **finite-line-source g-function** at the borehole wall. See the
    Alternative ASHRAE equation.
-2. the dimensionless **borehole-outlet transfer function**. See the
-   Outlet transfer function method.
+2. the dimensionless **borehole-outlet g-function**. See the
+   Outlet g-function method.
 
 In both cases the borehole length satisfies a temperature-limit condition. The alternative equation
 finds it by a fixed-point iteration. The outlet method finds it by a bounded
@@ -32,4 +32,4 @@ loads). The governing design is the longer of the two lengths.
 
 The package sizes on **ground** loads. Converting building loads to ground loads through the
 heat-pump coefficient of performance is the responsibility of `GroundSourceHeatPumpDesign.jl`.
-However a helper function ``Q_COP()`` is present in this package for conversion.
+However a helper function `Q_COP()` is present in this package for conversion.

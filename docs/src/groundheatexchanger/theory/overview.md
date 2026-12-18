@@ -1,21 +1,24 @@
 # Simulation pipeline
 
-This page describes how the three packages combine into a temperature simulation and states the
-master equation that the rest of the theory pages expand on.
+This page describes how the packages of the ecosystem combine into a temperature simulation and
+states the master equation that the rest of the theory pages expand on.
 
-## The three layers
+## The layers
 
-A ground heat exchanger simulation needs three physically distinct pieces, supplied by three
-packages:
+A ground heat exchanger simulation needs physically distinct pieces, supplied by separate packages:
 
 | Layer | Question it answers | Package |
 |---|---|---|
 | **Fluid → borehole wall** | How large is the temperature drop across the grout and pipes? | `BoreholeResistance.jl` → ``R_b^*`` |
-| **Borehole wall → ground** | How does the ground temperature evolve under a unit load? | `GroundResponse.jl` → ``g(t)`` |
+| **Borehole wall → ground** | How does the ground temperature evolve under a unit load? | `GroundResponse.jl` → response arrays (`gmatrix`) |
+| **Borehole → borefield** | How do the boreholes of a field interact? | `GroundHeatExchanger.jl` → ``g(t)`` (spatial superposition) |
+| **Short term** | How do the fluid and borehole capacities respond in the first days? | `GroundHeatExchangerANN.jl` or `GroundHeatExchangerTRCM.jl` (extension) |
 | **Load history → temperature** | How do these combine over a time-varying load? | `GroundHeatExchanger.jl` |
 
-`GroundHeatExchanger.jl` owns the third layer: it convolves the load history with the g-function and
-adds the resistance drop to recover the fluid temperature.
+`GroundHeatExchanger.jl` assembles the pieces: it superposes the borehole responses into a field
+g-function (Spatial superposition), joins a short-term model to it
+(`outlet_gfunction`), convolves the load history with the g-function and adds the
+resistance drop to recover the fluid temperature.
 
 ## The master equation
 
@@ -30,8 +33,8 @@ where
 - ``T_0`` is the undisturbed ground temperature,
 - ``q(t)`` is the heat load per unit borehole length [W/m],
 - ``R_b^*`` is the effective borehole resistance from `BoreholeResistance.jl`,
-- ``g`` [°C·m/W] is the ground thermal response from `GroundResponse.jl` (already normalised by the
-  ground conductivity, so no extra ``1/(2\pi k_s)`` factor is applied here), and
+- ``g`` [°C·m/W] is the ground thermal response of `gfunction` (already normalised by
+  the ground conductivity, so no extra ``1/(2\pi k_s)`` factor is applied here), and
 - ``q \star g`` is the **temporal superposition** (discrete convolution) of the load with the
   response, evaluated by `fluid_temperature`.
 
@@ -59,14 +62,16 @@ Fluid temperature.
 | Step | Function(s) | Page |
 |---|---|---|
 | Borehole resistance ``R_b^*`` | `resistance_ULoop_effective` (re-exported) | [BoreholeResistance docs](https://GHE-jl.github.io/BoreholeResistance.jl) |
-| Ground response ``g(t)`` | `ground_response`, `FLSModel`, … | g-function compression + [GroundResponse docs](https://GHE-jl.github.io/GroundResponse.jl) |
+| Ground models | `FLSModel`, `gmatrix`, … (re-exported) | [GroundResponse docs](https://GHE-jl.github.io/GroundResponse.jl) |
+| g-function ``g(t)`` | `gfunction`, `bc_I` … `bc_IV` | Spatial superposition + g-function interpolation |
 | Convolution ``q \star g`` | `convolution`, `convolution_ns` | Temporal superposition |
 | Fluid temperatures | `fluid_temperature`, `outlet_temperature`, `inlet_temperature` | Fluid temperature |
+| Short-/long-term outlet | `outlet_gfunction` | Fluid temperature |
 
-## A note on g-function compression
+## A note on g-function interpolation
 
 A one-year hourly simulation has 8760 time steps; a multi-decade one has many times more. Evaluating
-the analytical g-function at *every* step is the bottleneck. `ground_response` (re-exported from
-`GroundResponse.jl`) evaluates the g-function only at a logarithmically spaced subset of time nodes
-and reconstructs the full vector by PCHIP interpolation — transparently, inside the
-`fluid_temperature` overloads that take a ground model. See g-function compression.
+the analytical g-function at *every* step is the bottleneck. `gfunction` evaluates the
+g-function only at a logarithmically spaced subset of time nodes and reconstructs the full vector by
+PCHIP interpolation — transparently, inside the `fluid_temperature` overloads that take a ground
+model. See g-function interpolation.

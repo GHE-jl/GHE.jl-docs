@@ -45,19 +45,34 @@ makedocs(;
                 "Overview" => "groundresponse/theory/overview.md",
                 "Line-source models" => "groundresponse/theory/line_source.md",
                 "Moving-source models" => "groundresponse/theory/moving_source.md",
-                "Spatial superposition" => "groundresponse/theory/superposition.md",
             ],
             "Borefields" => "groundresponse/borefield.md",
             "References" => "groundresponse/references.md",
+        ],
+        "GroundHeatExchangerANN.jl" => [
+            "Overview" => "groundheatexchangerann/index.md",
+            "References" => "groundheatexchangerann/references.md",
+        ],
+        "GroundHeatExchangerTRCM.jl" => [
+            "Overview" => "groundheatexchangertrcm/index.md",
+            "Tutorial" => "groundheatexchangertrcm/tutorial.md",
+            "Modeling theory" => [
+                "Cross-section networks" => "groundheatexchangertrcm/theory/cross_section.md",
+                "Response model" => "groundheatexchangertrcm/theory/response_model.md",
+                "Short and long term" => "groundheatexchangertrcm/theory/hybrid.md",
+                "Borehole-to-borehole responses" => "groundheatexchangertrcm/theory/pair_response.md",
+            ],
+            "References" => "groundheatexchangertrcm/references.md",
         ],
         "GroundHeatExchanger.jl" => [
             "Overview" => "groundheatexchanger/index.md",
             "Tutorial" => "groundheatexchanger/tutorial.md",
             "Modeling theory" => [
                 "Simulation pipeline" => "groundheatexchanger/theory/overview.md",
+                "Spatial superposition" => "groundheatexchanger/theory/spatial.md",
                 "Temporal superposition" => "groundheatexchanger/theory/superposition.md",
                 "Fluid temperature" => "groundheatexchanger/theory/temperature.md",
-                "g-function compression" => "groundheatexchanger/theory/compression.md",
+                "g-function interpolation" => "groundheatexchanger/theory/interpolation.md",
             ],
             "Utilities" => "groundheatexchanger/utilities.md",
             "References" => "groundheatexchanger/references.md",
@@ -68,7 +83,7 @@ makedocs(;
             "Sizing theory" => [
                 "Overview" => "groundheatexchangersizing/theory/overview.md",
                 "Alternative ASHRAE equation" => "groundheatexchangersizing/theory/alternative_equation.md",
-                "Outlet transfer function" => "groundheatexchangersizing/theory/outlet_transfer_function.md",
+                "Outlet g-function" => "groundheatexchangersizing/theory/outlet_gfunction.md",
                 "Optimisation" => "groundheatexchangersizing/theory/optimization.md",
             ],
             "References" => "groundheatexchangersizing/references.md",
@@ -96,4 +111,5 @@ makedocs(;
 deploydocs(;
     repo = "github.com/GHE-jl/GHE.jl-docs",
     devbranch = "main",
+    versions = nothing,
 )

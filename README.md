@@ -7,32 +7,39 @@ for geothermal simulation, ground heat exchanger design, and ground source heat 
 
 | Package | Description |
 |---------|-------------|
-| [GroundResponse.jl](https://github.com/GHE-jl/GroundResponse.jl) | Ground thermal response models (ILS, ICS, FLS, MILS, MFLS, ANN) and borefield spatial superposition |
+| [GroundResponse.jl](https://github.com/GHE-jl/GroundResponse.jl) | Ground thermal response models (ILS, ICS, FLS, MILS, MFLS), borefield response arrays and layouts |
 | [BoreholeResistance.jl](https://github.com/GHE-jl/BoreholeResistance.jl) | Internal borehole thermal resistance (multipole method, fluid convection, pipe conduction) |
-| [GroundHeatExchanger.jl](https://github.com/GHE-jl/GroundHeatExchanger.jl) | Temporal superposition and mean fluid / outlet temperature simulation |
+| [GroundHeatExchangerANN.jl](https://github.com/GHE-jl/GroundHeatExchangerANN.jl) | Short-term outlet g-functions from artificial neural networks |
+| [GroundHeatExchangerTRCM.jl](https://github.com/GHE-jl/GroundHeatExchangerTRCM.jl) | Quasi-3D thermal resistance and capacity models (TRCM) of ground heat exchangers |
+| [GroundHeatExchanger.jl](https://github.com/GHE-jl/GroundHeatExchanger.jl) | Spatial and temporal superposition, mean fluid / outlet temperature simulation and outlet g-function |
 | [ThermalResponseTest.jl](https://github.com/GHE-jl/ThermalResponseTest.jl) | Thermal response test interpretation |
-| [ThermalResponseDeconvolution.jl](https://github.com/GHE-jl/ThermalResponseDeconvolution.jl) | Borehole outlet thermal response function recovery by deconvolution |
+| [ThermalResponseDeconvolution.jl](https://github.com/GHE-jl/ThermalResponseDeconvolution.jl) | Experimental borehole outlet g-function recovery by deconvolution |
 | [GroundHeatExchangerSizing.jl](https://github.com/GHE-jl/GroundHeatExchangerSizing.jl) | Ground heat exchanger sizing |
 | [GroundSourceHeatPumpDesign.jl](https://github.com/GHE-jl/GroundSourceHeatPumpDesign.jl) | Full ground source heat pump system design |
 
 ## Package dependency graph
 
 ```
-GroundResponse.jl          BoreholeResistance.jl
-        │                           │
-        └────────────┬──────────────┘
-                     ↓
-          GroundHeatExchanger.jl
-                     │
-        ┌────────────┼──────────────────────────┐
-        ↓            ↓                           ↓
-ThermalResponseTest.jl  GroundHeatExchangerSizing.jl  GroundSourceHeatPumpDesign.jl
+GroundHeatExchangerANN.jl    GroundResponse.jl    BoreholeResistance.jl
+            │                        │             │              │
+            │                        │             │              ↓
+            │                        │             │        GroundHeatExchangerTRCM.jl
+            │                        │             │                     ┊
+            └────────────────────────┼─────────────┘                     ┊ package extension
+                                     ↓                                   ┊
+                          GroundHeatExchanger.jl ←┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┘
+                                     │
+        ┌────────────────────────────┼────────────────────────────┐
+        ↓                            ↓                            ↓
+ThermalResponseTest.jl GroundHeatExchangerSizing.jl GroundSourceHeatPumpDesign.jl
         ↓
 ThermalResponseDeconvolution.jl
 ```
 
-`ThermalResponseTest.jl`, `GroundHeatExchangerSizing.jl` and `GroundSourceHeatPumpDesign.jl` are
-independent siblings.
+`GroundHeatExchanger.jl` re-exports `GroundResponse.jl`, `BoreholeResistance.jl` and
+`GroundHeatExchangerANN.jl`, and joins `GroundHeatExchangerTRCM.jl` through a package
+extension. `ThermalResponseTest.jl`, `GroundHeatExchangerSizing.jl` and
+`GroundSourceHeatPumpDesign.jl` are independent siblings.
 `ThermalResponseDeconvolution.jl` is shown downstream of `ThermalResponseTest.jl` as a conceptual,
 data-flow relationship only (both work from TRT/GSHP-shaped data); it has no Julia package
 dependency on any other package in the ecosystem and can be installed and used standalone.
@@ -58,7 +65,7 @@ sensitivity analysis, design-space sweeps).
 
 ## Getting started
 
-`BoreholeResistance.jl`, `GroundResponse.jl`, `GroundHeatExchanger.jl`,
+`BoreholeResistance.jl`, `GroundResponse.jl`, `GroundHeatExchangerANN.jl`, `GroundHeatExchanger.jl`,
 `GroundHeatExchangerSizing.jl`, `ThermalResponseTest.jl` and `ThermalResponseDeconvolution.jl` are
 all registered in the Julia General registry:
 
@@ -66,9 +73,9 @@ all registered in the Julia General registry:
 using Pkg
 Pkg.add("GroundResponse")        # ground models only
 Pkg.add("BoreholeResistance")    # borehole resistance only
-Pkg.add("GroundHeatExchanger")   # full GHE simulation, pulls in the two above
+Pkg.add("GroundHeatExchanger")   # full GHE simulation, pulls in the two above and the ANNs
 ```
 
 See [Getting started](https://GHE-jl.github.io/GHE.jl-docs/getting_started) for the other
-registered packages, the still-unregistered `GroundSourceHeatPumpDesign.jl`, and the
-local-development workflow.
+registered packages, the still-unregistered `GroundHeatExchangerTRCM.jl` and
+`GroundSourceHeatPumpDesign.jl`, and the local-development workflow.

@@ -1,0 +1,79 @@
+# GroundHeatExchangerTRCM.jl
+
+These docs follow the latest release on main.
+
+*Quasi-3D thermal resistance and capacity models (TRCM) of ground heat exchangers, in pure Julia.*
+
+`GroundHeatExchangerTRCM.jl` computes the **outlet g-function** of a ground heat
+exchanger: the outlet fluid temperature in response to a constant heat injection, from seconds to
+decades. The TRCM accounts for the transit of the fluid, the thermal capacity of the fluid, the
+pipes and the grout, and the thermal short-circuit between the down-going and up-going fluid along
+the depth.
+
+It is the borehole layer of the GHE.jl ecosystem:
+[`BoreholeResistance.jl`](https://github.com/GHE-jl/BoreholeResistance.jl) gives the steady-state
+resistances that every cross-section of the TRCM reproduces exactly, and
+[`GroundHeatExchanger.jl`](https://github.com/GHE-jl/GroundHeatExchanger.jl) joins the TRCM to the
+long-term ground models to build the borehole-wall and outlet g-functions used for simulation and
+design.
+
+![Quasi-3D stack of TRCM layers](assets/stack_single_borehole.svg)
+
+## Exchangers
+
+| Type | Cross-section | Steady-state inputs |
+|---|---|---|
+| `SingleUTube` | 2 pipes in grout | multipole `Rb`, `Ra` (Javed & Spitler, 2017) |
+| `DoubleUTube` | 4 pipes in grout, diagonal or adjacent inlets | multipole `Rb`, `Rdₐ`, `Rₐₐ` (Claesson & Javed, 2019) |
+| `Coaxial` | center pipe, annulus, optional grout | `R12`, `R1` (Lamarche, 2021; Bauer et al., 2011) |
+| `StandingColumn` | dip tube, open annulus in contact with the rock | films and dip tube (Nguyen et al., 2015) |
+
+Every exchanger can receive a steel `Casing` over the top of the borehole (without vertical
+conduction only).
+
+## Which function?
+
+| Call | Model | Time range | Cost |
+|---|---|---|---|
+| `trcm``(t, ex, ks, Cs, H, V̇, fluid)` | layers coupled by the fluid only, no vertical conduction in the ground | seconds to months | ~0.1 s |
+| `trcm``(...; D)` | with vertical conduction in the ground (buried depth `D`) | seconds to decades | 1.5–3 s |
+| `trcm_pairs``(t, ex, ks, Cs, H, D, V̇, fluid, d)` | single-borehole and borehole-to-borehole responses at the distances `d` (Rose et al., 2026) | seconds to decades | 4–7 s for 5 distances |
+| `outlet_gfunction(t, ex, ks, Cs, H, D, V̇, fluid)` | TRCM up to 7 days, then a long-term ground model (finite line source by default), any borefield | seconds to decades | ~0.1 s |
+| `outlet_gfunction(...; long = :trcm)` | `trcm(...; D)`, or for a borefield of single U-tubes the BC-IV response built from `trcm_pairs` | seconds to decades | 1.5–3 s, ~13 s for a 5×5 field |
+
+Single U-tube of 150 m, warm timings (indicative). `outlet_gfunction` is a method of
+GroundHeatExchanger.jl, available after `using GroundHeatExchanger, GroundHeatExchangerTRCM`.
+The precision of each option is compared in
+With or without vertical conduction and Borefield (BC-IV) g-function.
+
+## Installation
+
+The package is not registered yet. From the `GHE.jl` folder:
+
+```julia
+using Pkg
+Pkg.develop(path = "GroundHeatExchangerTRCM.jl")
+```
+
+## Quick example
+
+```julia
+using GroundHeatExchangerTRCM
+
+ex = SingleUTube(0.075, 0.0167, 0.0137, 0.06, 1.5, 2.0e6, 0.4, 1.8e6)   # rb, ro, ri, s, kg, Cg, kp, Cp
+fluid = FluidProperties(10.0, :water)                                     # water at 10 °C
+t = exp10.(range(0, 7; length = 150))                                     # 1 s to ~4 months
+g = trcm(t, ex, 2.5, 2.2e6, 150.0, 0.5e-3, fluid)                         # ks, Cs, H, V̇
+```
+
+`g` is the outlet temperature for `Tin − Tout = 1`, i.e. for a constant heat injection rate.
+
+## Where to go next
+
+- Tutorial: every function, step by step, and the scripts that reproduce the figures.
+- Modeling theory: the Cross-section networks, the Response model, the junction
+  with long-term ground models (Short and long term) and the
+  Borehole-to-borehole responses.
+- [References](references.md).
+- The design notes (what differs from the research code) and the API reference are in the
+  [package documentation](https://GHE-jl.github.io/GroundHeatExchangerTRCM.jl).

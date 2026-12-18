@@ -1,8 +1,10 @@
 # ThermalResponseTest.jl
 
+These docs follow the latest release on main.
+
 *Interpretation of thermal response tests, in Julia.*
 
-`ThermalResponseTest.jl` interpretes a measured **thermal response test (TRT)** (power, inlet and
+`ThermalResponseTest.jl` interprets a measured **thermal response test (TRT)** (power, inlet and
 outlet fluid temperature logged over time on a ground heat exchanger) to provide the ground and
 borehole properties that govern its long-term thermal performance:
 
@@ -21,9 +23,9 @@ Two complementary families of interpretation methods are provided:
 
 `ThermalResponseTest.jl` is the interpretation layer of the GHE-jl ecosystem. It depends on
 [GroundHeatExchanger.jl](https://github.com/GHE-jl/GroundHeatExchanger.jl), which re-exports the
-[GroundResponse.jl](https://github.com/GHE-jl/GroundResponse.jl) ground models and the
-temporal-superposition `convolution` that both the model inversions and the synthetic tests in this
-package's test suite are built on.
+[GroundResponse.jl](https://github.com/GHE-jl/GroundResponse.jl) ground models and provides the
+spatial superposition `gfunction` and the temporal-superposition `convolution` that both the
+model inversions and the synthetic tests in this package's test suite are built on.
 
 ## Installation
 
